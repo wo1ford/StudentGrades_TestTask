@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grades Service</title>
+    <style>
+        :root {
+            --bg: #fafaf9;
+            --surface: #ffffff;
+            --border: #e8e4e0;
+            --text: #2d2d2d;
+            --text-secondary: #8c8c8c;
+            --primary: #7c8c9c;
+            --primary-light: #e8ecf0;
+            --accent: #b8c4c8;
+            --success: #9cb8a0;
+            --success-light: #ecf2ed;
+            --warning: #c8b89c;
+            --warning-light: #f5efe8;
+            --danger: #c49898;
+            --danger-light: #f5eaea;
+            --radius: 8px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 720px;
+            margin: 60px auto;
+            padding: 0 24px;
+        }
+
+        header {
+            margin-bottom: 32px;
+        }
+
+        header h1 {
+            font-size: 22px;
+            font-weight: 500;
+            color: var(--text);
+            letter-spacing: -0.3px;
+        }
+
+        header p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 28px;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+        }
+
+        /* Drop zone */
+        .dropzone {
+            border: 1px dashed var(--border);
+            border-radius: var(--radius);
+            padding: 40px 24px;
+            text-align: center;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s;
+        }
+
+        .dropzone:hover,
+        .dropzone.active {
+            background: var(--primary-light);
+            border-color: var(--primary);
+        }
+
+        .dropzone-icon {
+            width: 32px;
+            height: 32px;
+            margin: 0 auto 12px;
+            opacity: 0.5;
+        }
+
+        .dropzone-text {
+            font-size: 14px;
+            color: var(--text);
+        }
+
+        .dropzone-hint {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+        }
+
+        input[type="file"] { display: none; }
+
+        /* File info */
+        .file-chip {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: var(--bg);
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .file-chip.visible { display: flex; }
+
+        .file-chip-name { flex: 1; font-weight: 500; }
+        .file-chip-size { color: var(--text-secondary); font-size: 12px; }
+
+        .file-chip-remove {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 16px;
+            padding: 0 4px;
+        }
+
+        .file-chip-remove:hover { color: var(--danger); }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            margin-top: 14px;
+            padding: 10px 20px;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: var(--surface);
+            color: var(--text);
+            font-size: 14px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--text);
+            color: #fff;
+            border: none;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #1a1a1a;
+        }
+
+        /* Loading */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+
+        .loading.visible { display: block; }
+
+        /* Results */
+        .results { display: none; }
+        .results.visible { display: block; }
+
+        .status-msg {
+            font-size: 13px;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .status-msg.ok {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .status-msg.err {
+            background: var(--danger-light);
+            color: var(--danger);
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 14px 8px;
+            background: var(--bg);
+            border-radius: 6px;
+        }
+
+        .stat-num {
+            font-size: 24px;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 0;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .tab {
+            padding: 8px 18px;
+            font-size: 13px;
+            color: var(--text-secondary);
+            background: none;
+            border: none;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+        }
+
+        .tab.active {
+            color: var(--text);
+            border-bottom-color: var(--text);
+        }
+
+        /* Table */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        tr:hover td {
+            background: var(--bg);
+        }
+
+        .pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .pill-red { background: var(--danger-light); color: var(--danger); }
+        .pill-amber { background: var(--warning-light); color: var(--warning); }
+        .pill-green { background: var(--success-light); color: var(--success); }
+
+        .empty {
+            text-align: center;
+            padding: 32px;
+            color: var(--text-secondary);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Успеваемость студентов</h1>
+            <p>Загрузите CSV и посмотрите сводку</p>
+        </header>
+
+        <!-- Upload -->
+        <div class="card">
+            <div class="card-title">Загрузка данных</div>
+            
+            <div class="dropzone" id="dropzone">
+                <svg class="dropzone-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+                </svg>
+                <div class="dropzone-text">Перетащите CSV сюда</div>
+                <div class="dropzone-hint">или кликните для выбора</div>
+            </div>
+
+            <input type="file" id="fileInput" accept=".csv">
+
+            <div class="file-chip" id="fileChip">
+                <span id="chipName"></span>
+                <span class="file-chip-size" id="chipSize"></span>
+                <button class="file-chip-remove" id="chipRemove">×</button>
+            </div>
+
+            <button class="btn btn-primary" id="uploadBtn" disabled>Загрузить</button>
+            <div class="loading" id="loading">Обработка...</div>
+        </div>
+
+        <!-- Results -->
+        <div class="card results" id="resultsCard">
+            <div class="card-title">Результаты</div>
+            <div id="statusMsg"></div>
+            <div class="stat-row" id="statRow"></div>
+
+            <div class="tabs">
+                <button class="tab active" data-tab="gt3">Больше 3-х двоек</button>
+                <button class="tab" data-tab="lt5">Меньше 5 двоек</button>
+            </div>
+
+            <div class="table-wrap" id="tableContainer"></div>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:8000';
+        
+        // Elements
+        const dropzone = document.getElementById('dropzone');
+        const fileInput = document.getElementById('fileInput');
+        const fileChip = document.getElementById('fileChip');
+        const chipName = document.getElementById('chipName');
+        const chipSize = document.getElementById('chipSize');
+        const chipRemove = document.getElementById('chipRemove');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const loading = document.getElementById('loading');
+        const resultsCard = document.getElementById('resultsCard');
+        const statusMsg = document.getElementById('statusMsg');
+        const statRow = document.getElementById('statRow');
+        const tableContainer = document.getElementById('tableContainer');
+
+        let file = null;
+        let analytics = { gt3: [], lt5: [] };
+        let activeTab = 'gt3';
+
+        // Dropzone events
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('active'); });
+        dropzone.addEventListener('dragleave', () => dropzone.classList.remove('active'));
+        dropzone.addEventListener('drop', e => {
+            e.preventDefault();
+            dropzone.classList.remove('active');
+            if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', e => {
+            if (e.target.files.length) setFile(e.target.files[0]);
+        });
+
+        chipRemove.addEventListener('click', () => {
+            file = null;
+            fileInput.value = '';
+            fileChip.classList.remove('visible');
+            uploadBtn.disabled = true;
+        });
+
+        uploadBtn.addEventListener('click', upload);
+
+        function setFile(f) {
+            if (!f.name.endsWith('.csv')) return;
+            file = f;
+            chipName.textContent = f.name;
+            chipSize.textContent = formatSize(f.size);
+            fileChip.classList.add('visible');
+            uploadBtn.disabled = false;
+        }
+
+        function formatSize(b) {
+            if (b < 1024) return b + ' B';
+            if (b < 1024*1024) return (b/1024).toFixed(1) + ' KB';
+            return (b/(1024*1024)).toFixed(1) + ' MB';
+        }
+
+        async function upload() {
+            if (!file) return;
+
+            uploadBtn.disabled = true;
+            loading.classList.add('visible');
+            resultsCard.classList.remove('visible');
+
+            const fd = new FormData();
+            fd.append('file', file);
+
+            try {
+                const res = await fetch(`${API}/api/v1/upload-grades`, { method: 'POST', body: fd });
+                if (!res.ok) {
+                    const err = await res.json();
+                    throw new Error(err.detail || 'Ошибка');
+                }
+
+                const data = await res.json();
+                const [gt3, lt5] = await Promise.all([
+                    fetch(`${API}/api/v1/students/more-than-3-twos`).then(r => r.json()),
+                    fetch(`${API}/api/v1/students/less-than-5-twos`).then(r => r.json())
+                ]);
+
+                analytics = { gt3, lt5 };
+                showResults(data);
+            } catch (e) {
+                statusMsg.innerHTML = `<div class="status-msg err">${e.message}</div>`;
+                resultsCard.classList.add('visible');
+            } finally {
+                uploadBtn.disabled = false;
+                loading.classList.remove('visible');
+            }
+        }
+
+        function showResults(d) {
+            resultsCard.classList.add('visible');
+            statusMsg.innerHTML = `<div class="status-msg ok">Загружено ${d.records_loaded} записей &middot; ${d.students} студентов</div>`;
+
+            statRow.innerHTML = `
+                <div class="stat-item"><div class="stat-num">${d.records_loaded}</div><div class="stat-label">записей</div></div>
+                <div class="stat-item"><div class="stat-num">${d.students}</div><div class="stat-label">студентов</div></div>
+                <div class="stat-item"><div class="stat-num">${analytics.gt3.length}</div><div class="stat-label">&gt;3 двоек</div></div>
+                <div class="stat-item"><div class="stat-num">${analytics.lt5.length}</div><div class="stat-label">&lt;5 двоек</div></div>
+            `;
+
+            renderTable(activeTab);
+        }
+
+        function renderTable(tab) {
+            activeTab = tab;
+            const data = tab === 'gt3' ? analytics.gt3 : analytics.lt5;
+            const title = tab === 'gt3' ? 'Больше 3-х двоек' : 'Меньше 5 двоек';
+
+            if (!data.length) {
+                tableContainer.innerHTML = `<div class="empty">Нет данных</div>`;
+                return;
+            }
+
+            let html = `<table><thead><tr>
+                <th>№</th><th>Студент</th><th>Двоек</th>
+            </tr></thead><tbody>`;
+
+            data.forEach((s, i) => {
+                const cls = s.count_twos >= 5 ? 'pill-red' : s.count_twos >= 3 ? 'pill-amber' : 'pill-green';
+                html += `<tr><td>${i+1}</td><td>${s.full_name}</td><td><span class="pill ${cls}">${s.count_twos}</span></td></tr>`;
+            });
+
+            html += '</tbody></table>';
+            tableContainer.innerHTML = html;
+        }
+
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(t => {
+            t.addEventListener('click', function() {
+                document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+                this.classList.add('active');
+                renderTable(this.dataset.tab);
+            });
+        });
+    </script>
+</body>
+</html>
